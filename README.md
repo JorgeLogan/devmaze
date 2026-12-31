@@ -1,5 +1,7 @@
 # Dev Maze
 
+### [▶ Jugar ahora · Play now](https://jorgelogan.github.io/devmaze/)
+
 [![Calidad](https://github.com/JorgeLogan/devmaze/actions/workflows/quality.yml/badge.svg)](https://github.com/JorgeLogan/devmaze/actions/workflows/quality.yml)
 [![CodeQL](https://github.com/JorgeLogan/devmaze/actions/workflows/codeql.yml/badge.svg)](https://github.com/JorgeLogan/devmaze/actions/workflows/codeql.yml)
 [![Deploy](https://github.com/JorgeLogan/devmaze/actions/workflows/deploy.yml/badge.svg)](https://github.com/JorgeLogan/devmaze/actions/workflows/deploy.yml)
