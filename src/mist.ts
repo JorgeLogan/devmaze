@@ -144,3 +144,78 @@ export function createGuardianMaterials() {
     dispose: () => Object.values(materials).forEach((m) => m.dispose()),
   }
 }
+
+/** Mitad del lado del plano en el que se pinta el orbe, con sitio para el halo. */
+const ORB_REACH = 0.3
+const ORB_RADIUS = 0.08
+
+const orbVertex = /* glsl */ `
+  varying vec2 vPoint;
+  void main() {
+    vPoint = position.xy;
+    // Siempre de cara a la cámara, y un poco por delante para tapar la punta del báculo.
+    vec4 center = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+    center.xy += position.xy;
+    center.z += ${ORB_RADIUS};
+    gl_Position = projectionMatrix * center;
+  }
+`
+
+const orbFragment = /* glsl */ `
+  #include <common>
+  uniform float uTime;
+  varying vec2 vPoint;
+  ${NOISE}
+
+  void main() {
+    float r = length(vPoint) / ${ORB_RADIUS};
+    float aa = fwidth(r);
+    float ball = 1.0 - smoothstep(1.0 - aa, 1.0 + aa, r);
+    float breath = 0.5 + 0.5 * sin(uTime * 1.7);
+
+    // Profundidad que tendría la esfera en este punto: el ruido la envuelve al girar.
+    float z = sqrt(max(0.0, 1.0 - r * r));
+    vec2 p = vPoint / ${ORB_RADIUS};
+    float turn = uTime * 0.7;
+    vec3 q = vec3(p.x * cos(turn) + z * sin(turn), p.y, z * cos(turn) - p.x * sin(turn));
+    float cloud = noise(q * 2.2 + vec3(0.0, uTime * 0.4, 0.0)) * 0.65 + noise(q * 5.0 - vec3(0.0, uTime * 0.6, 0.0)) * 0.35;
+
+    // Fondo oscuro, con filamentos de energía donde el ruido cruza su valor medio.
+    float veins = pow(1.0 - min(abs(cloud - 0.5) * 5.0, 1.0), 3.0);
+    vec3 color = mix(vec3(0.0, 0.03, 0.22), vec3(0.01, 0.2, 0.75), smoothstep(0.3, 0.7, cloud));
+    color += vec3(0.15, 0.6, 1.0) * veins * (0.7 + 0.5 * breath);
+    color += vec3(0.05, 0.4, 0.9) * pow(1.0 - z, 2.0);
+    // Reflejo fijo arriba a la izquierda, como en un cristal.
+    color += 0.7 * (1.0 - smoothstep(0.02, 0.2, length(p - vec2(-0.4, 0.45))));
+
+    float outside = max(r - 1.0, 0.0);
+    float angle = atan(vPoint.y, vPoint.x);
+    float wisps = 0.8 + 0.2 * sin(angle * 3.0 + uTime * 1.1) * sin(angle * 2.0 - uTime * 0.8);
+    float halo = exp(-outside * 1.7) * (0.6 + 0.25 * breath) * wisps;
+    halo *= 1.0 - smoothstep(0.5, 1.0, length(vPoint) / ${ORB_REACH});
+
+    gl_FragColor = vec4(mix(vec3(0.03, 0.35, 1.0), color, ball), max(ball, halo));
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`
+
+/** Orbe del báculo: una esfera perfecta con energía girando dentro y un halo que respira. */
+export function createOrb() {
+  const time = { value: 0 }
+  const material = new THREE.ShaderMaterial({
+    uniforms: { uTime: time },
+    vertexShader: orbVertex,
+    fragmentShader: orbFragment,
+    transparent: true,
+    depthWrite: false,
+  })
+  return {
+    size: ORB_REACH * 2,
+    material,
+    update(seconds: number) {
+      time.value = seconds
+    },
+    dispose: () => material.dispose(),
+  }
+}

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { availableAction, cellAt, cellKey, createGame, DELTAS, direction, isBlocked, isSolid, reducer, type Action, type GameState } from './game'
 import { HERO_IDS, HEROES, type HeroId } from './heroes'
 import { CHEST, DOOR_CLOSED, DOOR_OPEN, CRACK, ENEMY, EXIT, FLOOR, GUARDIAN, LEVELS, type Level } from './levels'
@@ -65,6 +65,15 @@ const arena: Level = {
 const fight = (hero: HeroId, ...actions: Action[]) => run(createGame(arena, 0, hero), ...actions)
 const alive = (s: GameState) => s.map[1][4] === ENEMY
 
+/** Se acerca veinte veces al esqueleto y cuenta cómo acaba cada una. */
+function outcomes(hero: HeroId) {
+  let s = { ...createGame(arena, 0, hero, 1), life: 100, x: 2 }
+  return Array.from({ length: 20 }, () => {
+    s = run(s, forward, { type: 'move', forward: -1, right: 0 })
+    return s.strike?.dodged
+  })
+}
+
 describe('combate', () => {
   it('cada arma llega justo hasta su rango', () => {
     for (const hero of HERO_IDS) {
@@ -75,10 +84,24 @@ describe('combate', () => {
     }
   })
 
-  it('el guerrero recibe un golpe al acercarse y mata de uno', () => {
-    const s = fight('warrior', forward, forward)
-    expect([s.life, s.struckBy]).toEqual([2, '4,1'])
-    expect(alive(reducer(s, act))).toBe(false)
+  it('el guerrero esquiva la mitad de los golpes al acercarse y mata de uno', () => {
+    let dodges = 0
+    for (let seed = 0; seed < 1000; seed++) {
+      const s = run(createGame(arena, 0, 'warrior', seed), forward, forward)
+      const { by, dodged } = s.strike!
+      expect([by, s.life, s.message]).toEqual(['4,1', dodged ? 3 : 2, dodged ? 'dodged' : 'ambushed'])
+      expect(alive(reducer(s, act))).toBe(false)
+      if (dodged) dodges++
+    }
+    expect(dodges).toBeGreaterThan(450)
+    expect(dodges).toBeLessThan(550)
+  })
+
+  it('cada golpe se sortea de nuevo, y solo esquiva el guerrero', () => {
+    expect(new Set(outcomes('warrior'))).toEqual(new Set([true, false]))
+    expect(new Set(outcomes('archer'))).toEqual(new Set([false]))
+    expect(new Set(outcomes('mage'))).toEqual(new Set([false]))
+    expect(new Set(outcomes('thief'))).toEqual(new Set([undefined]))
   })
 
   it('el ladrón se acerca sin que le golpeen', () => {
@@ -104,7 +127,7 @@ describe('combate', () => {
   it('un enemigo herido a tu lado devuelve el golpe', () => {
     expect(fight('archer', forward, act, forward).life).toBe(1)
     const s = run({ ...createGame(arena, 0, 'archer'), x: 3 }, act)
-    expect([s.life, s.struckBy, s.message]).toEqual([1, '4,1', 'struckBack'])
+    expect([s.life, s.strike?.by, s.message]).toEqual([1, '4,1', 'struckBack'])
   })
 })
 
@@ -242,6 +265,11 @@ function neverStuck(level: Level, opened: ReadonlySet<string> = new Set()): bool
 }
 
 describe.each(LEVELS)('nivel "$name.es"', (level) => {
+  // Ningún nivel puede depender de la suerte: se comprueban sin esquivar nada.
+  const { dodge } = HEROES.warrior
+  beforeAll(() => void (HEROES.warrior.dodge = 0))
+  afterAll(() => void (HEROES.warrior.dodge = dodge))
+
   it('es rectangular, está cerrado y empieza en suelo', () => {
     const { map, start } = level
     const width = map[0].length

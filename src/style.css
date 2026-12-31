@@ -391,9 +391,14 @@ label:has(input:focus-visible) {
   color: #ffd866;
 }
 
-.float.damage {
+.float.damage,
+.float.dodge {
   top: 56%;
   color: #ff8a78;
+}
+
+.float.dodge {
+  color: #9be7a0;
 }
 
 @keyframes float {

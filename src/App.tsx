@@ -204,7 +204,7 @@ export function App() {
       {phase === 'playing' && (
         <>
           {/* La key relanza el destello con cada golpe. */}
-          {game.hits > 0 && <div key={`${run}-${game.hits}`} className="hurt" />}
+          {game.strike && !game.strike.dodged && <div key={`${run}-${game.strike.id}`} className="hurt" />}
 
           {/* Avisos flotantes. El mensaje de abajo ya lo cuenta para lectores de pantalla. */}
           {game.attack && (
@@ -212,9 +212,19 @@ export function App() {
               {t.hit} <b>−{HEROES[game.hero].damage}</b>
             </div>
           )}
-          {game.hits > 0 && (
-            <div key={`damage-${run}-${game.hits}`} className="float damage" aria-hidden="true">
-              {t.damage} <b>−1</b>
+          {game.strike && (
+            <div
+              key={`strike-${run}-${game.strike.id}`}
+              className={game.strike.dodged ? 'float dodge' : 'float damage'}
+              aria-hidden="true"
+            >
+              {game.strike.dodged ? (
+                t.dodge
+              ) : (
+                <>
+                  {t.damage} <b>−1</b>
+                </>
+              )}
             </div>
           )}
 

@@ -346,7 +346,7 @@ export function Dungeon({ game, playing, onInteract }: DungeonProps) {
           position={[x * CELL, 0, y * CELL]}
           alive={map[y][x] === ENEMY}
           wounds={game.wounds[cellKey(x, y)] ?? 0}
-          strike={game.struckBy === cellKey(x, y) ? game.hits : 0}
+          strike={game.strike?.by === cellKey(x, y) ? game.strike.id : 0}
         />
       ))}
       {guardians.map(({ x, y }) => (

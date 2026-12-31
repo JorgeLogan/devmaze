@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import type { GameState } from './game'
 import type { HeroId } from './heroes'
-import { createGuardianMaterials } from './mist'
+import { createGuardianMaterials, createOrb } from './mist'
 import { woodTexture } from './textures'
 
 const damp = THREE.MathUtils.damp
@@ -292,7 +292,73 @@ function Blade({ length }: { length: number }) {
         <cylinderGeometry args={[0.024, 0.024, 0.17, 8]} />
         <meshLambertMaterial color="#5a3518" emissive="#1c0f06" />
       </mesh>
+      <mesh position={[0, -0.2, 0]}>
+        <sphereGeometry args={[0.032, 12, 10]} />
+        <meshLambertMaterial color="#d6a640" emissive="#3d2c0c" />
+      </mesh>
     </>
+  )
+}
+
+/** Puño derecho cerrado alrededor de una empuñadura vertical. */
+function Fist() {
+  const skin = <meshLambertMaterial color="#d59a70" emissive="#3a2214" />
+  return (
+    <>
+      <mesh position={[0.026, 0, 0.006]} scale={[0.75, 1.15, 1]}>
+        <sphereGeometry args={[0.052, 18, 14]} />
+        {skin}
+      </mesh>
+      {[0.042, 0.014, -0.014, -0.041].map((y, i) => (
+        <mesh key={y} position={[-0.006, y, 0.03 - i * 0.002]} rotation={[0, 0.25, Math.PI / 2 + 0.08]}>
+          <capsuleGeometry args={[0.0155, 0.052 - i * 0.004, 4, 10]} />
+          {skin}
+        </mesh>
+      ))}
+      <mesh position={[0.012, 0.062, 0.026]} rotation={[0.2, 0, 1.05]}>
+        <capsuleGeometry args={[0.0165, 0.055, 4, 10]} />
+        {skin}
+      </mesh>
+    </>
+  )
+}
+
+/** Antebrazo de longitud 1 que cuelga de la muñeca; se estira hasta el codo. */
+function Forearm({ sleeve, cuff }: { sleeve: string; cuff: string }) {
+  return (
+    <>
+      <mesh position={[0, -0.5, 0]}>
+        <cylinderGeometry args={[0.04, 0.075, 1, 16]} />
+        <meshLambertMaterial color={sleeve} emissive={sleeve} emissiveIntensity={0.18} />
+      </mesh>
+      <mesh position={[0, -0.12, 0]}>
+        <cylinderGeometry args={[0.05, 0.058, 0.16, 16]} />
+        <meshLambertMaterial color={cuff} emissive={cuff} emissiveIntensity={0.18} />
+      </mesh>
+    </>
+  )
+}
+
+/** Dónde agarra la mano cada arma y de qué color es la manga. El báculo ya entra en pantalla desde abajo. */
+const GRIPS: Partial<Record<HeroId, { at: THREE.Vector3Tuple; sleeve: string; cuff: string }>> = {
+  warrior: { at: [0, -0.1, 0], sleeve: '#8d2f28', cuff: '#6b4526' },
+  thief: { at: [0, -0.1, 0], sleeve: '#37323f', cuff: '#5f2036' },
+  archer: { at: [0, 0, 0], sleeve: '#3f6b34', cuff: '#6b4526' },
+}
+/** El codo, fijo respecto a la cámara y siempre fuera de la vista. */
+const ELBOW = { side: 0.14, y: -0.72, z: -0.3 }
+const DOWN = new THREE.Vector3(0, -1, 0)
+const reach = new THREE.Vector3()
+
+function Orb({ position }: { position: THREE.Vector3Tuple }) {
+  const [orb] = useState(createOrb)
+  useEffect(() => () => orb.dispose(), [orb])
+  useFrame(({ clock }) => orb.update(clock.elapsedTime))
+
+  return (
+    <mesh position={position} material={orb.material}>
+      <planeGeometry args={[orb.size, orb.size]} />
+    </mesh>
   )
 }
 
@@ -300,7 +366,8 @@ const WEAPONS: Record<HeroId, () => React.ReactNode> = {
   warrior: () => <Blade length={0.5} />,
   thief: () => <Blade length={0.24} />,
   archer: () => (
-    <group position={[0, 0.14, 0]} rotation-y={-1.1} scale={0.6}>
+    // El centro del arco cae en la mano y la curva mira hacia delante.
+    <group position={[-0.36 * 0.8 * Math.cos(1.25), 0, 0.36 * 0.8 * Math.sin(1.25)]} rotation-y={1.25} scale={0.8}>
       <mesh rotation-z={-Math.PI / 2}>
         <torusGeometry args={[0.36, 0.018, 8, 28, Math.PI]} />
         <meshLambertMaterial color="#9a6431" emissive="#2c1a0a" />
@@ -317,14 +384,7 @@ const WEAPONS: Record<HeroId, () => React.ReactNode> = {
         <cylinderGeometry args={[0.022, 0.03, 0.95, 8]} />
         <meshLambertMaterial map={woodTexture} emissive="#1c0f06" />
       </mesh>
-      <mesh position={[0, 0.54, 0]}>
-        <icosahedronGeometry args={[0.075, 0]} />
-        <meshBasicMaterial color="#8fdcff" />
-      </mesh>
-      <mesh position={[0, 0.54, 0]}>
-        <sphereGeometry args={[0.13, 12, 10]} />
-        <meshBasicMaterial color="#4fb8ff" transparent opacity={0.25} depthWrite={false} />
-      </mesh>
+      <Orb position={[0, 0.54, 0]} />
     </>
   ),
 }
@@ -334,10 +394,12 @@ export function HeldWeapon({ hero, attack }: { hero: HeroId; attack: GameState['
   const { size } = useThree()
   const root = useRef<THREE.Group>(null)
   const hand = useRef<THREE.Group>(null)
+  const arm = useRef<THREE.Group>(null)
   const last = useRef(attack?.id)
   const swing = useRef(0)
   const side = size.width < size.height ? 0.2 : 0.45
   const Weapon = WEAPONS[hero]
+  const grip = GRIPS[hero]
 
   // Se monta después de la cámara: copia la pose ya actualizada de este fotograma.
   useFrame(({ camera, clock }, delta) => {
@@ -354,13 +416,30 @@ export function HeldWeapon({ hero, attack }: { hero: HeroId; attack: GameState['
     // Las hojas se sostienen rectas; el arco y el báculo, algo inclinados.
     if (melee) hand.current!.rotation.set(-0.1 - s * 1.25, 0, s * 0.6)
     else hand.current!.rotation.set(-0.25 - s * 0.3, 0, 0.22)
+
+    if (!arm.current || !grip) return
+    // El antebrazo une la mano, esté donde esté, con el codo.
+    const wrist = arm.current.position.set(...grip.at).applyEuler(hand.current!.rotation).add(hand.current!.position)
+    reach.set(side + ELBOW.side, ELBOW.y, ELBOW.z).sub(wrist)
+    arm.current.scale.y = reach.length()
+    arm.current.quaternion.setFromUnitVectors(DOWN, reach.normalize())
   })
 
   return (
     <group ref={root}>
       <group ref={hand}>
         <Weapon />
+        {grip && (
+          <group position={grip.at}>
+            <Fist />
+          </group>
+        )}
       </group>
+      {grip && (
+        <group ref={arm}>
+          <Forearm sleeve={grip.sleeve} cuff={grip.cuff} />
+        </group>
+      )}
     </group>
   )
 }

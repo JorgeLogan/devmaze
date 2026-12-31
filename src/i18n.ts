@@ -31,6 +31,7 @@ const es = {
   retry: 'Intentarlo de nuevo',
   hit: '¡Golpe!',
   damage: 'Daño',
+  dodge: '¡Esquivado!',
   guardian: 'El guardián habla',
   answer: 'Tu respuesta',
   reply: 'Responder',
@@ -56,6 +57,7 @@ const es = {
     ambushed: '¡El esqueleto te golpea al acercarte!',
     wounded: 'Le has dado, pero sigue en pie.',
     struckBack: '¡El esqueleto te devuelve el golpe!',
+    dodged: '¡Has esquivado el golpe!',
     killed: '¡Esqueleto derrotado!',
     killedArrows: '¡Derrotado! Recoge tus flechas.',
     arrowsPicked: 'Has recuperado tus flechas.',
@@ -66,7 +68,7 @@ const es = {
     warrior: {
       name: 'Guerrero',
       weapon: 'Espada corta',
-      trait: 'Aguanta más golpes que nadie.',
+      trait: 'Aguanta más golpes que nadie y esquiva la mitad.',
       story:
         'Apostaste en la taberna que saldrías de la cripta antes de que se enfriara el estofado. Nadie te dijo que la puerta se cerraba por fuera. Afilas la espada, aprietas los dientes y piensas en la cena.',
     },
@@ -124,6 +126,7 @@ const en: Dictionary = {
   retry: 'Try again',
   hit: 'Hit!',
   damage: 'Damage',
+  dodge: 'Dodged!',
   guardian: 'The guardian speaks',
   answer: 'Your answer',
   reply: 'Answer',
@@ -149,6 +152,7 @@ const en: Dictionary = {
     ambushed: 'The skeleton hits you as you approach!',
     wounded: 'A hit, but it is still standing.',
     struckBack: 'The skeleton strikes back!',
+    dodged: 'You dodged the blow!',
     killed: 'Skeleton defeated!',
     killedArrows: 'Defeated! Go and collect your arrows.',
     arrowsPicked: 'You recovered your arrows.',
@@ -159,7 +163,7 @@ const en: Dictionary = {
     warrior: {
       name: 'Warrior',
       weapon: 'Short sword',
-      trait: 'Takes more hits than anyone.',
+      trait: 'Takes more hits than anyone and dodges half of them.',
       story:
         'You bet the whole tavern you would be out of the crypt before the stew went cold. Nobody mentioned that the door locks from the outside. You sharpen your sword, grit your teeth and think of dinner.',
     },

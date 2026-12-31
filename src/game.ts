@@ -36,9 +36,10 @@ export interface GameState {
   book: number | null
   /** Último ataque, para animarlo. */
   attack: { id: number; x: number; y: number } | null
-  /** Golpes sufridos en el nivel y celda del último enemigo que acertó, para animarlos. */
-  hits: number
-  struckBy: string | null
+  /** Último golpe de un enemigo y la celda desde la que lo dio, para animarlo. */
+  strike: { id: number; by: string; dodged: boolean } | null
+  /** Estado del azar: va en la partida para que las reglas sigan siendo puras. */
+  luck: number
   message: MessageKey | null
 }
 
@@ -126,8 +127,8 @@ export function createGame(level: Level, levelIndex = 0, hero: HeroId = 'warrior
     riddle: null,
     book: null,
     attack: null,
-    hits: 0,
-    struckBy: null,
+    strike: null,
+    luck: seed,
     message: null,
   })
 }
@@ -165,9 +166,22 @@ export function availableAction(s: GameState): Available | null {
   return null
 }
 
-function hurt(s: GameState, struckBy: string, message: MessageKey): GameState {
+/** Siguiente número al azar, entre 0 y 1, y el estado con el que sacar el próximo (mulberry32). */
+function roll(luck: number) {
+  const next = (luck + 0x6d2b79f5) | 0
+  let t = Math.imul(next ^ (next >>> 15), next | 1)
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+  return { value: ((t ^ (t >>> 14)) >>> 0) / 2 ** 32, luck: next }
+}
+
+/** Un enemigo ataca desde la celda `by`: quita una vida, salvo que el héroe lo esquive. */
+function hurt(s: GameState, by: string, message: MessageKey): GameState {
+  const { value, luck } = roll(s.luck)
+  const dodged = value < HEROES[s.hero].dodge
+  const next = { ...s, luck, strike: { id: (s.strike?.id ?? 0) + 1, by, dodged } }
+  if (dodged) return { ...next, message: 'dodged' }
   const life = s.life - 1
-  return { ...s, life, dead: life <= 0, hits: s.hits + 1, struckBy, message }
+  return { ...next, life, dead: life <= 0, message }
 }
 
 function attack(s: GameState): GameState {

@@ -22,12 +22,12 @@ Elige idioma (español o inglés) y personaje, busca los cofres, consigue llaves
 
 | Personaje | Arma | Vida | Rango | Particularidad |
 | --- | --- | --- | --- | --- |
-| Guerrero | Espada corta | 3 | 1 | Aguanta más golpes |
+| Guerrero | Espada corta | 3 | 1 | Aguanta más golpes y esquiva la mitad |
 | Arquero | Arco, 3 flechas | 2 | 2 | Necesita dos flechas por enemigo y las recupera donde cae |
 | Mago | Báculo | 1 | 3 | Llega más lejos |
 | Ladrón | Daga | 2 | 1 | Los enemigos no le golpean al acercarse y ve brillar las grietas |
 
-- **Esqueletos:** no se mueven, pero te quitan una vida cada vez que das un paso y quedas a su lado.
+- **Esqueletos:** no se mueven, pero te quitan una vida cada vez que das un paso y quedas a su lado. El guerrero esquiva la mitad de los golpes.
 - **Guardianes:** cierran el paso con una barrera hasta que aciertas su acertijo. Fallar no quita vida: a la primera dan una pista y a la tercera, la respuesta.
 - **Grietas:** algunas paredes esconden un libro. Ponte delante y tócala: cuenta un poco de historia y explica la respuesta de un guardián.
 
@@ -96,7 +96,7 @@ Los tests revisan cada nivel: que esté cerrado por los bordes, que los cuatro p
 - `src/i18n.ts`: textos en español e inglés.
 - `src/Dungeon.tsx` y `src/Creatures.tsx`: la escena 3D, los enemigos y las armas.
 - `src/textures.ts`: texturas de piedra y madera dibujadas por código.
-- `src/mist.ts`: el shader con el que los guardianes se deshacen en bruma.
+- `src/mist.ts`: los shaders del portal de los guardianes, que se deshace en bruma, y del orbe del mago.
 - `src/App.tsx`, `src/Title.tsx`, `src/Scroll.tsx` y `src/Minimap.tsx`: la interfaz.
 
 ## Calidad y seguridad
