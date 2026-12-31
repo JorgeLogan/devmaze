@@ -37,37 +37,55 @@ const barrierFragment = /* glsl */ `
   varying vec2 vPoint;
   ${NOISE}
 
-  float ring(float r, float radius) {
-    float aa = fwidth(r);
-    return 1.0 - smoothstep(0.012, 0.012 + aa, abs(r - radius));
+  /** Trazo nítido del anillo (x) y resplandor que lo rodea (y). */
+  vec2 ring(float r, float radius) {
+    float d = abs(r - radius);
+    return vec2(1.0 - smoothstep(0.01, 0.01 + fwidth(r), d), exp(-d * 11.0));
   }
 
   void main() {
     float r = length(vPoint);
+    float angle = atan(vPoint.y, vPoint.x);
     float closing = 1.0 - uGone * uGone;
-    float rings = max(ring(r, 0.72 * closing), ring(r, 0.88 * closing));
-    float veil = 0.24 + sin(uTime * 2.5) * 0.07;
+
+    // La bruma gira despacio en espiral, y mucho más cerrada al deshacerse.
+    float turn = uTime * 0.3 + 1.8 * (1.0 - r) + uGone * 3.5 * (1.5 - r);
+    vec2 p = mat2(cos(turn), -sin(turn), sin(turn), cos(turn)) * vPoint;
+    float cloud = noise(vec3(p * 2.6, uTime * 0.35)) * 0.65 + noise(vec3(p * 6.0, uTime * 0.6)) * 0.35;
+
+    // Los dos anillos respiran a destiempo y ondulan un poco.
+    float breath = sin(uTime * 1.7);
+    vec2 inner = ring(r, (0.7 - breath * 0.025 + sin(angle * 4.0 - uTime * 1.6) * 0.012) * closing);
+    vec2 outer = ring(r, (0.86 + breath * 0.02 + sin(angle * 5.0 + uTime * 1.3) * 0.012) * closing);
+    // Un destello recorre cada anillo, en sentidos contrarios.
+    float rings = max(
+      inner.x * (0.45 + 0.55 * pow(0.5 + 0.5 * sin(angle + uTime * 1.4), 2.0)),
+      outer.x * (0.45 + 0.55 * pow(0.5 + 0.5 * sin(angle * 2.0 - uTime * 1.1), 2.0)));
+    float halo = (inner.y * 0.5 + outer.y) * (0.3 + 0.5 * cloud) * (0.85 + breath * 0.15);
+
+    // Portal redondo: se difumina antes de tocar las paredes.
+    float inside = 1.0 - smoothstep(0.8, 1.12, r + (cloud - 0.5) * 0.25);
+    float veil = inside * (0.1 + 0.55 * smoothstep(0.3, 0.8, cloud));
+    float border = 1.0 - smoothstep(0.86, 1.0, max(abs(vPoint.x), abs(vPoint.y)));
     float glow = 0.0;
     float haze = 0.0;
 
     if (uGone > 0.0) {
-      // El ruido gira cada vez más cuanto más cerca del centro: la bruma cae en espiral.
-      float a = uGone * 3.5 * (1.5 - r);
-      vec2 p = mat2(cos(a), -sin(a), sin(a), cos(a)) * vPoint;
-      float cloud = noise(vec3(p * 2.6, uTime * 0.5)) * 0.65 + noise(vec3(p * 6.0, uTime * 0.8)) * 0.35;
       float d = r + (cloud - 0.5) * 1.1;
       // Borde que avanza desde las esquinas hasta el centro.
       float edge = mix(2.0, -0.6, uGone);
       float left = 1.0 - smoothstep(edge - 0.12, edge, d);
       glow = smoothstep(edge - 0.3, edge, d) * left;
       haze = (1.0 - left) * (1.0 - smoothstep(edge, edge + 1.1, d)) * smoothstep(0.25, 0.8, cloud);
-      haze *= (1.0 - smoothstep(0.75, 1.0, max(abs(vPoint.x), abs(vPoint.y)))) * (1.0 - smoothstep(0.7, 1.0, uGone));
+      haze *= 1.0 - smoothstep(0.7, 1.0, uGone);
       veil *= left;
       rings *= left;
+      halo *= left;
     }
 
-    vec3 color = mix(vec3(0.37, 0.107, 1.0), vec3(0.694, 0.381, 1.0), clamp(rings + glow + haze * 0.4, 0.0, 1.0));
-    gl_FragColor = vec4(color, clamp(max(veil, rings) + glow * 0.55 + haze * 0.6, 0.0, 1.0));
+    vec3 color = mix(vec3(0.3, 0.08, 1.0), vec3(0.694, 0.381, 1.0), clamp(rings + glow + halo * 0.6 + haze * 0.4, 0.0, 1.0));
+    float alpha = max(veil + halo * 0.55, rings) + glow * 0.55 + haze * 0.6;
+    gl_FragColor = vec4(color, clamp(alpha, 0.0, 1.0) * border);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     #include <fog_fragment>
