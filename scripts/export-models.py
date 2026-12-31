@@ -1,6 +1,6 @@
 """Convierte el .blend de las armas en src/models.ts, sin cargadores ni archivos aparte.
 
-blender -b --factory-startup --disable-autoexec <modelo.blend> --python-exit-code 1 -P scripts/export-models.py
+blender -b --factory-startup --disable-autoexec models/weapons.blend --python-exit-code 1 -P scripts/export-models.py
 
 Ejes: en Blender el filo apunta a +X, los dedos a -Y y el dorso a +Z.
 En el juego la empuñadura es vertical (+Y), se mira hacia -Z y el dorso queda a la derecha (+X).
