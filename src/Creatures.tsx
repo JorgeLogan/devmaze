@@ -5,8 +5,9 @@ import { ARROW, BOW, createArm, DAGGER, DRAW_LENGTH, drawRope, JEWEL, ROPE, STAF
 import type { GameState } from './game'
 import type { HeroId } from './heroes'
 import { createGuardianMaterials, createOrb } from './mist'
+import { createSlash } from './slash'
 
-const damp = THREE.MathUtils.damp
+const { damp, smoothstep: ease } = THREE.MathUtils
 const BONE = { color: '#e8dfc6', emissive: '#4a4030' }
 
 /** Media luna del tajo, de punta a punta en diagonal. */
@@ -15,6 +16,8 @@ slashShape.absarc(0, 0, 0.75, -0.6, 2.2, false)
 slashShape.quadraticCurveTo(0.76, 0.76, 0.75 * Math.cos(-0.6), 0.75 * Math.sin(-0.6))
 
 const ATTACK_SECONDS = 1
+/** Lo que tarda el golpe en llegar: hasta entonces el vencido sigue en pie. */
+const HIT_SECONDS = 0.16
 /** Lo que tarda un guardián en deshacerse en bruma. */
 const VANISH_SECONDS = 1.8
 
@@ -44,6 +47,7 @@ export function Skeleton({ position, alive, wounds, strike }: SkeletonProps) {
   const slash = useRef<THREE.Mesh<THREE.ShapeGeometry, THREE.MeshBasicMaterial>>(null)
   const lastStrike = useRef(strike)
   const attackTime = useRef(ATTACK_SECONDS)
+  const dying = useRef(0)
 
   useFrame(({ camera, clock }, delta) => {
     const dt = Math.min(delta, 0.1)
@@ -70,7 +74,8 @@ export function Skeleton({ position, alive, wounds, strike }: SkeletonProps) {
     slash.current!.material.opacity = (1 - flash) * 0.85
     slash.current!.rotation.z = 0.7 - Math.min(flash * 4, 1) * 0.9
     // Al morir se desploma.
-    g.scale.y = damp(g.scale.y, alive ? 1 : 0, 6, dt)
+    dying.current = alive ? 0 : dying.current + dt
+    g.scale.y = damp(g.scale.y, dying.current < HIT_SECONDS ? 1 : 0, 6, dt)
     g.visible = g.scale.y > 0.02
   })
 
@@ -252,12 +257,6 @@ export function Projectile({ hero, from, to }: { hero: HeroId; from: THREE.Vecto
   )
 }
 
-/** El codo, fijo respecto a la cámara y siempre fuera de la vista. */
-const ELBOW = { side: 0.14, y: -0.72, z: -0.3 }
-const elbow = new THREE.Vector3()
-const gripAt = new THREE.Vector3()
-const twist = new THREE.Quaternion()
-
 /** Lo que tarda el arquero en tensar, y en poner otra flecha tras soltar. */
 const DRAW_SECONDS = 0.14
 const RELOAD_SECONDS = 0.45
@@ -295,12 +294,50 @@ function Bow({ attack, arrows }: { attack: GameState['attack']; arrows: number |
   )
 }
 
-/** La mano que empuña, unida al codo por el antebrazo. */
-const GRIPS: Record<HeroId, { at: THREE.Vector3Tuple; scale: number }> = {
-  warrior: { at: [0, -0.1, 0], scale: 0.72 },
-  thief: { at: [0, -0.1, 0], scale: 0.72 },
-  archer: { at: [0, 0, 0], scale: 0.62 },
-  mage: { at: [0, -0.06, 0], scale: 0.68 },
+type Vec = THREE.Vector3Tuple
+/** Una postura: dónde está el puño (x respecto a su lado de la pantalla), hacia dónde apunta el arma y por dónde sale el brazo. */
+interface Pose {
+  at: Vec
+  weapon: Vec
+  arm: Vec
+}
+interface Stance {
+  scale: number
+  /** Grosor del brazo. */
+  bulk: number
+  /** Cuánto cede el agarre, del 0 al 1: el resto del ángulo lo pone la muñeca. */
+  slack: number
+  rest: Pose
+}
+
+const STANCES: Record<HeroId, Stance> = {
+  warrior: { scale: 0.86, bulk: 1.35, slack: 0.4, rest: { at: [0, -0.4, -0.68], weapon: [-0.12, 1, -0.02], arm: [0.28, -0.3, 0.9] } },
+  thief: { scale: 0.8, bulk: 1, slack: 0.4, rest: { at: [0, -0.36, -0.66], weapon: [-0.15, 1, -0.05], arm: [0.28, -0.3, 0.9] } },
+  archer: { scale: 0.68, bulk: 1.05, slack: 0, rest: { at: [0, -0.34, -0.7], weapon: [-0.2, 1, 0.04], arm: [0.22, -0.25, 0.94] } },
+  mage: { scale: 0.7, bulk: 0.95, slack: 0.3, rest: { at: [0, -0.42, -0.72], weapon: [-0.12, 1, -0.1], arm: [0.28, -0.3, 0.9] } },
+}
+/** El tajo: se arma arriba a la derecha y cruza hacia la izquierda, con el puño siempre cerca. */
+const WINDUP: Pose = { at: [-0.04, -0.2, -0.68], weapon: [-0.02, 0.97, 0.24], arm: [0.3, -0.5, 0.81] }
+const CUT: Pose = { at: [-0.16, -0.27, -0.7], weapon: [-0.8, 0.35, -0.48], arm: [0.34, -0.25, 0.9] }
+const SLASH_SECONDS = 0.42
+
+const fist = new THREE.Vector3()
+const weaponAxis = new THREE.Vector3()
+const armAxis = new THREE.Vector3()
+const sideAxis = new THREE.Vector3()
+const backAxis = new THREE.Vector3()
+const goal = new THREE.Vector3()
+const basis = new THREE.Matrix4()
+
+function setPose({ at, weapon, arm }: Pose) {
+  fist.set(...at)
+  weaponAxis.set(...weapon)
+  armAxis.set(...arm)
+}
+function towards({ at, weapon, arm }: Pose, k: number) {
+  fist.lerp(goal.set(...at), k)
+  weaponAxis.lerp(goal.set(...weapon), k)
+  armAxis.lerp(goal.set(...arm), k)
 }
 
 function Orb({ position }: { position: THREE.Vector3 }) {
@@ -330,46 +367,72 @@ export function HeldWeapon({ hero, attack, arrows }: Pick<GameState, 'hero' | 'a
   const { size } = useThree()
   const root = useRef<THREE.Group>(null)
   const hand = useRef<THREE.Group>(null)
+  const weapon = useRef<THREE.Group>(null)
+  const trail = useRef<THREE.Mesh>(null)
   const last = useRef(attack?.id)
-  const swing = useRef(0)
-  const side = size.width < size.height ? 0.2 : 0.45
-  const grip = GRIPS[hero]
-  const arm = useMemo(() => createArm(hero), [hero])
+  const since = useRef(Infinity)
+  const side = size.width < size.height ? 0.2 : 0.42
+  const { scale, bulk, slack, rest } = STANCES[hero]
+  const melee = hero === 'warrior' || hero === 'thief'
+  const arm = useMemo(() => createArm(hero, bulk), [hero, bulk])
   useEffect(() => () => arm.dispose(), [arm])
+  const slash = useMemo(() => createSlash(hero === 'thief' ? '#b98cff' : '#ffc27a'), [hero])
+  useEffect(() => () => slash.dispose(), [slash])
 
   // Se monta después de la cámara: copia la pose ya actualizada de este fotograma.
   useFrame(({ camera, clock }, delta) => {
     root.current!.position.copy(camera.position)
     root.current!.quaternion.copy(camera.quaternion)
+    since.current += Math.min(delta, 0.1)
     if (last.current !== attack?.id) {
       last.current = attack?.id
-      swing.current = 1
+      since.current = 0
     }
-    swing.current = Math.max(0, swing.current - Math.min(delta, 0.1) * 3.5)
-    const s = Math.sin(swing.current * Math.PI)
-    const melee = hero === 'warrior' || hero === 'thief'
-    hand.current!.position.set(side, -0.36 + Math.sin(clock.elapsedTime * 1.8) * 0.008, -0.8 - s * (melee ? 0.35 : -0.12))
-    // Las hojas se sostienen rectas; el arco y el báculo, algo inclinados.
-    if (melee) hand.current!.rotation.set(-0.1 - s * 1.25, 0, s * 0.6)
-    else hand.current!.rotation.set(-0.25 - s * 0.3, 0, hero === 'mage' ? 0.12 : 0.22)
 
-    // El codo, visto desde la mano: el antebrazo lo sigue esté donde esté.
-    elbow.set(side + ELBOW.side, ELBOW.y + s * (melee ? 0.35 : 0), ELBOW.z).sub(hand.current!.position)
-    elbow.applyQuaternion(twist.copy(hand.current!.quaternion).invert())
-    arm.reach(elbow.sub(gripAt.set(...grip.at)).divideScalar(grip.scale))
+    setPose(rest)
+    if (melee) {
+      const t = since.current / SLASH_SECONDS
+      towards(WINDUP, ease(t, 0, 0.22) * (1 - ease(t, 0.22, 0.5)))
+      towards(CUT, ease(t, 0.22, 0.5) * (1 - ease(t, 0.62, 1)))
+      const sweep = (t - 0.22) / 0.6
+      trail.current!.visible = sweep > 0 && sweep < 1
+      slash.update(sweep)
+    } else {
+      fist.z += Math.sin(Math.min(since.current / 0.29, 1) * Math.PI) * 0.1
+    }
+    fist.x += side
+    fist.y += Math.sin(clock.elapsedTime * 1.8) * 0.008
+
+    // El dorso de la mano queda perpendicular al arma y al brazo.
+    weaponAxis.normalize()
+    armAxis.normalize()
+    sideAxis.crossVectors(weaponAxis, armAxis).normalize()
+    backAxis.crossVectors(sideAxis, weaponAxis)
+    hand.current!.position.copy(fist)
+    hand.current!.quaternion.setFromRotationMatrix(basis.makeBasis(sideAxis, weaponAxis, backAxis))
+    // Lo que el arma y el brazo se abren más allá del ángulo recto se reparte entre el agarre y la muñeca.
+    const open = Math.asin(-weaponAxis.dot(armAxis))
+    hand.current!.rotateX(open * slack)
+    weapon.current!.rotation.x = -open * slack
+    arm.bend(open * (1 - slack))
   })
 
   return (
     <group ref={root}>
-      <group ref={hand}>
-        <group position={grip.at} scale={grip.scale}>
+      <group ref={hand} scale={scale}>
+        <group ref={weapon}>
           {hero === 'warrior' && <mesh {...SWORD} />}
           {hero === 'thief' && <mesh {...DAGGER} />}
           {hero === 'archer' && <Bow attack={attack} arrows={arrows} />}
           {hero === 'mage' && <Staff />}
-          <mesh geometry={arm.geometry} material={arm.material} frustumCulled={false} />
         </group>
+        <mesh geometry={arm.geometry} material={arm.material} frustumCulled={false} />
       </group>
+      {melee && (
+        <mesh ref={trail} visible={false} material={slash.material} position={[0, -0.28, -0.75]} rotation={[-1.2, 0, 0.3, 'ZXY']} scale={hero === 'thief' ? 0.75 : 1}>
+          <planeGeometry args={[2, 2]} />
+        </mesh>
+      )}
     </group>
   )
 }

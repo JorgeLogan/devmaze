@@ -52,9 +52,21 @@ function build(model: Model, materials = MATERIALS) {
   return { geometry, material: names.map((name) => materials[name]) }
 }
 
+/** Afila la hoja de la daga: más estrecha, más fina y algo más larga. La guarda y el mango no cambian. */
+function slimBlade(geometry: THREE.BufferGeometry) {
+  const guard = 0.14
+  const position = geometry.getAttribute('position')
+  for (let i = 0; i < position.count; i++) {
+    const y = position.getY(i)
+    if (y < guard) continue
+    position.setXYZ(i, position.getX(i) * 0.75, guard + (y - guard) * 1.25, position.getZ(i) * 0.58)
+  }
+}
+
 export const SWORD = build(models.sword)
 // Una cara de la guarda viene en dorado: se iguala con el resto.
 export const DAGGER = build(models.dagger, { ...MATERIALS, Gold: MATERIALS.Bronze })
+slimBlade(DAGGER.geometry)
 export const BOW = build(models.bow)
 export const ARROW = build(models.arrow)
 
@@ -79,17 +91,13 @@ export function drawRope(amount: number) {
   position.needsUpdate = true
 }
 
-/** La muñeca en el modelo, y dónde acaban el brazal y el antebrazo. */
-const WRIST = new THREE.Vector3(0.025, 0, 0.111)
-const CUFF_END = 0.24
-const ARM_END = 0.3557
-const FORWARD = new THREE.Vector3(0, 0, 1)
-const direction = new THREE.Vector3()
+/** La muñeca en el modelo: aquí empieza el brazal. */
+const WRIST = new THREE.Vector3(0.015, 0, 0.111)
+const AXIS = new THREE.Vector3(1, 0, 0)
 const vertex = new THREE.Vector3()
-const bend = new THREE.Quaternion()
-const halfBend = new THREE.Quaternion()
 
-export function createArm(hero: HeroId) {
+/** El brazo de un héroe. `bulk` engorda del brazal hacia atrás, sin tocar la mano. */
+export function createArm(hero: HeroId, bulk: number) {
   const { geometry, material } = build(models.hand, ARMS[hero])
   const position = geometry.getAttribute('position') as THREE.BufferAttribute
   const rest = models.hand.positions
@@ -97,19 +105,15 @@ export function createArm(hero: HeroId) {
   return {
     geometry,
     material,
-    /** Dobla la muñeca y estira el antebrazo hasta el codo; la mano no se mueve. */
-    reach(elbow: THREE.Vector3) {
-      direction.copy(elbow).sub(WRIST)
-      const stretch = direction.length() - (ARM_END - WRIST.z)
-      bend.setFromUnitVectors(FORWARD, direction.normalize())
-      halfBend.identity().slerp(bend, 0.5)
+    /** Dobla la muñeca. El brazal y el brazo giran enteros: solo cede la piel de la mano que los une. */
+    bend(angle: number) {
       for (let i = 0; i < position.count; i++) {
-        const z = rest[i * 3 + 2]
-        if (z < 0.11) continue
-        vertex.set(rest[i * 3], rest[i * 3 + 1], z).sub(WRIST)
-        if (z > CUFF_END) vertex.z += stretch
-        // El anillo de la muñeca se queda a medio camino para que el pliegue sea suave.
-        vertex.applyQuaternion(z < 0.12 ? halfBend : bend).add(WRIST)
+        vertex.fromArray(rest, i * 3)
+        if (vertex.z < 0.11) continue
+        vertex.sub(WRIST)
+        vertex.x *= bulk
+        vertex.y *= bulk
+        vertex.applyAxisAngle(AXIS, angle).add(WRIST)
         position.setXYZ(i, vertex.x, vertex.y, vertex.z)
       }
       position.needsUpdate = true

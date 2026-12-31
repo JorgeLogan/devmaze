@@ -1,66 +1,66 @@
 # Dev Maze
 
-### [▶ Jugar ahora · Play now](https://jorgelogan.github.io/devmaze/)
+**English** · [Español](README.es.md)
+
+### [▶ Play now](https://jorgelogan.github.io/devmaze/)
 
 [![CodeQL](https://github.com/JorgeLogan/devmaze/actions/workflows/codeql.yml/badge.svg)](https://github.com/JorgeLogan/devmaze/actions/workflows/codeql.yml)
-[![Calidad y deploy](https://github.com/JorgeLogan/devmaze/actions/workflows/deploy.yml/badge.svg)](https://github.com/JorgeLogan/devmaze/actions/workflows/deploy.yml)
+[![Quality and deploy](https://github.com/JorgeLogan/devmaze/actions/workflows/deploy.yml/badge.svg)](https://github.com/JorgeLogan/devmaze/actions/workflows/deploy.yml)
 
-Una mazmorra en primera persona para móvil, generada a partir de un array 2D. Hecha con React, three.js y [React Three Fiber](https://github.com/pmndrs/react-three-fiber).
-
-*A mobile first-person dungeon crawler rendered from a plain 2D array.*
+A first-person dungeon crawler for mobile, generated from a 2D array. Built with React, three.js and [React Three Fiber](https://github.com/pmndrs/react-three-fiber).
 
 <p>
-  <img src="docs/personajes.jpg" width="200" alt="Selección de personaje: guerrero, arquero, mago y ladrón" />
-  <img src="docs/esqueleto.jpg" width="200" alt="El arquero apunta a un esqueleto al final del pasillo" />
-  <img src="docs/acertijo.jpg" width="200" alt="Un guardián plantea un acertijo en un pergamino" />
-  <img src="docs/grieta.jpg" width="200" alt="Una grieta brilla en la pared" />
+  <img src="docs/en/heroes.jpg" width="200" alt="Hero selection: warrior, archer, mage and thief" />
+  <img src="docs/en/skeleton.jpg" width="200" alt="The archer aims at a skeleton at the end of the corridor" />
+  <img src="docs/en/riddle.jpg" width="200" alt="A guardian asks a riddle on a parchment" />
+  <img src="docs/en/crack.jpg" width="200" alt="A crack glows in the wall" />
 </p>
 
-## Cómo se juega
+## How to play
 
-Elige idioma (español o inglés) y personaje, busca los cofres, consigue llaves, abre las puertas y llega al portal azul. Cada llave abre una puerta cualquiera y se gasta. El minimapa se va descubriendo según exploras.
+Choose a language (Spanish or English) and a hero, find the chests, collect keys, open the doors and reach the blue portal. Each key opens any one door and is used up. The minimap fills in as you explore.
 
-| Personaje | Arma | Vida | Rango | Particularidad |
+| Hero | Weapon | Life | Range | Special trait |
 | --- | --- | --- | --- | --- |
-| Guerrero | Espada corta | 3 | 1 | Aguanta más golpes y esquiva la mitad |
-| Arquero | Arco, 3 flechas | 2 | 2 | Necesita dos flechas por enemigo y las recupera donde cae |
-| Mago | Báculo | 1 | 3 | Llega más lejos |
-| Ladrón | Daga | 2 | 1 | Los enemigos no le golpean al acercarse y ve brillar las grietas |
+| Warrior | Short sword | 3 | 1 | Takes more hits and dodges half of them |
+| Archer | Bow, 3 arrows | 2 | 2 | Needs two arrows per enemy and picks them up where it falls |
+| Mage | Staff | 1 | 3 | Has the longest reach |
+| Thief | Dagger | 2 | 1 | Enemies don't strike when approached, and cracks glow |
 
-- **Esqueletos:** no se mueven, pero te quitan una vida cada vez que das un paso y quedas a su lado. El guerrero esquiva la mitad de los golpes.
-- **Guardianes:** cierran el paso con una barrera hasta que aciertas su acertijo. Fallar no quita vida: a la primera dan una pista y a la tercera, la respuesta.
-- **Grietas:** algunas paredes esconden un libro. Ponte delante y tócala: cuenta un poco de historia y explica la respuesta de un guardián.
+- **Skeletons:** they don't move, but they take one life each time you take a step and end up next to them. The warrior dodges half of the blows.
+- **Guardians:** they block the way with a barrier until you solve their riddle. Wrong answers cost no life: after the first you get a hint, and after the third, the answer.
+- **Cracks:** some walls hide a book. Stand in front and tap the crack: the book tells a little of the story and explains the answer to one guardian's riddle.
 
-El tercer nivel, *La maldición de Git*, solo pregunta por Git. No hace falta saberlo: los libros te lo enseñan.
+The third level, *The Curse of Git*, only asks about Git. You don't need to know it beforehand: the books teach you.
 
-| Acción | Móvil | Teclado |
+| Action | Mobile | Keyboard |
 | --- | --- | --- |
-| Avanzar / retroceder | ▲ ▼ | W S o ↑ ↓ |
-| Paso lateral | ◀ ▶ | A D |
-| Girar | ↶ ↷ | Q E o ← → |
-| Atacar, abrir, hablar o mirar | Botón de acción | Espacio |
+| Forward / back | ▲ ▼ | W S or ↑ ↓ |
+| Sidestep | ◀ ▶ | A D |
+| Turn | ↶ ↷ | Q E or ← → |
+| Attack, open, talk or look | Action button | Space |
 
-## Ponerlo en marcha
+## Running it
 
-Necesitas Node 22.12 o superior.
+You need Node 22.12 or later.
 
 ```sh
 npm install
 npm run dev
 ```
 
-El servidor de desarrollo solo escucha en `localhost`. No lo expongas a la red con `--host`: para probar en el móvil, usa la versión publicada en GitHub Pages.
+The development server only listens on `localhost`. Don't expose it to the network with `--host`: to try the game on a phone, use the version published on GitHub Pages.
 
-`npm run lint` revisa el código, `npm run typecheck` los tipos, `npm test` pasa los tests y `npm run build` genera la versión final en `dist/`.
+`npm run lint` checks the code, `npm run typecheck` the types, `npm test` runs the tests and `npm run build` creates the final version in `dist/`.
 
-## Crear tu mazmorra
+## Building your own dungeon
 
-Añade un nivel a [`src/levels.ts`](src/levels.ts):
+Add a level to [`src/levels.ts`](src/levels.ts):
 
 ```ts
 {
   name: { es: 'Mi mazmorra', en: 'My dungeon' },
-  start: { x: 2, y: 1, dir: 1 }, // 0 norte, 1 este, 2 sur, 3 oeste
+  start: { x: 2, y: 1, dir: 1 }, // 0 north, 1 east, 2 south, 3 west
   map: [
     [1, 1, 4, 1, 1, 1],
     [1, 6, 0, 2, 5, 1],
@@ -69,48 +69,50 @@ Añade un nivel a [`src/levels.ts`](src/levels.ts):
 }
 ```
 
-| Valor | Celda |
+| Value | Cell |
 | --- | --- |
-| 0 | Suelo |
-| 1 | Pared |
-| 2 | Puerta cerrada |
-| 3 | Puerta abierta |
-| 4 | Pared con antorcha |
-| 5 | Salida |
-| 6 | Cofre con una llave |
-| 7 | Esqueleto |
-| 8 | Guardián con acertijo |
-| 9 | Pared con grieta y libro |
+| 0 | Floor |
+| 1 | Wall |
+| 2 | Closed door |
+| 3 | Open door |
+| 4 | Wall with a torch |
+| 5 | Exit |
+| 6 | Chest with a key |
+| 7 | Skeleton |
+| 8 | Guardian with a riddle |
+| 9 | Wall with a crack and a book |
 
-Los acertijos y sus libros están en [`src/riddles.ts`](src/riddles.ts). Con `theme: 'git'` el nivel solo usa los de Git; sin tema, los de programación en general.
+The riddles and their books are in [`src/riddles.ts`](src/riddles.ts). With `theme: 'git'` the level only uses the Git ones; without a theme, it uses the general programming ones.
 
-La primera grieta del mapa resuelve el primer guardián, la segunda el segundo, y así, leyendo de izquierda a derecha y de arriba abajo.
+The first crack on the map solves the first guardian, the second crack the second guardian, and so on, reading from left to right and top to bottom.
 
-Los tests revisan cada nivel: que esté cerrado por los bordes, que los cuatro personajes puedan ganarlo, que cada libro se encuentre antes que su guardián y que nunca puedas quedarte atascado sin llaves, abras las puertas en el orden que las abras.
+The tests check every level: that its edges are closed, that all four heroes can win it, that each book can be found before its guardian, and that you can never get stuck without keys, whatever order you open the doors in.
 
-## Estructura
+## Structure
 
-- `src/levels.ts`: los mapas.
-- `src/game.ts`: las reglas, sin React ni three.js.
-- `src/heroes.ts` y `src/riddles.ts`: personajes y acertijos.
-- `src/i18n.ts`: textos en español e inglés.
-- `src/Dungeon.tsx` y `src/Creatures.tsx`: la escena 3D, los enemigos y las armas.
-- `src/arms.ts` y `src/models.ts`: la mano y las armas, modeladas en Blender ([`models/weapons.blend`](models/weapons.blend)) y convertidas a código con `scripts/export-models.py`.
-- `src/textures.ts`: texturas de piedra y madera dibujadas por código.
-- `src/mist.ts`: los shaders del portal de los guardianes, que se deshace en bruma, y del orbe del mago.
-- `src/App.tsx`, `src/Title.tsx`, `src/Scroll.tsx` y `src/Minimap.tsx`: la interfaz.
+The code comments are in Spanish.
 
-## Calidad y seguridad
+- `src/levels.ts`: the maps.
+- `src/game.ts`: the rules, with no React or three.js.
+- `src/heroes.ts` and `src/riddles.ts`: heroes and riddles.
+- `src/i18n.ts`: the texts in Spanish and English.
+- `src/Dungeon.tsx` and `src/Creatures.tsx`: the 3D scene, the enemies and the weapons.
+- `src/arms.ts` and `src/models.ts`: the hand and the weapons, modelled in Blender ([`models/weapons.blend`](models/weapons.blend)) and turned into code with `scripts/export-models.py`. [From Blender to the game](docs/models.md) explains how.
+- `src/textures.ts`: stone and wood textures drawn in code.
+- `src/mist.ts` and `src/slash.ts`: the shaders for the guardians' portal, which dissolves into mist, the mage's orb and the trail of the slash.
+- `src/App.tsx`, `src/Title.tsx`, `src/Scroll.tsx` and `src/Minimap.tsx`: the interface.
 
-En cada push a `main`, en cada pull request y una vez por semana:
+## Quality and security
 
-- `quality.yml`: lint con [oxlint](https://oxc.rs), tipos, tests, compilación y `npm audit` de las dependencias.
-- `codeql.yml`: análisis de seguridad con CodeQL, del código y de los propios workflows.
+On every push to `main`, on every pull request and once a week:
 
-## Publicarlo
+- `quality.yml`: linting with [oxlint](https://oxc.rs), types, tests, build and `npm audit` of the dependencies.
+- `codeql.yml`: security analysis with CodeQL, covering the code and the workflows themselves.
 
-El workflow de `.github/workflows/deploy.yml` publica en GitHub Pages con cada push a `main`, pero solo si antes pasan todas las comprobaciones de `quality.yml`. Actívalo en *Settings → Pages → Source: GitHub Actions*.
+## Publishing it
 
-## Licencia
+The workflow in `.github/workflows/deploy.yml` publishes to GitHub Pages on every push to `main`, but only if all the checks in `quality.yml` pass first. Turn it on in *Settings → Pages → Source: GitHub Actions*.
+
+## License
 
 [MIT](LICENSE)
