@@ -150,13 +150,14 @@ const ORB_REACH = 0.3
 const ORB_RADIUS = 0.08
 
 const orbVertex = /* glsl */ `
+  uniform float uScale;
   varying vec2 vPoint;
   void main() {
     vPoint = position.xy;
     // Siempre de cara a la cámara, y un poco por delante para tapar la punta del báculo.
     vec4 center = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-    center.xy += position.xy;
-    center.z += ${ORB_RADIUS};
+    center.xy += position.xy * uScale;
+    center.z += ${ORB_RADIUS} * uScale;
     gl_Position = projectionMatrix * center;
   }
 `
@@ -201,10 +202,10 @@ const orbFragment = /* glsl */ `
 `
 
 /** Orbe del báculo: una esfera perfecta con energía girando dentro y un halo que respira. */
-export function createOrb() {
+export function createOrb(scale: number) {
   const time = { value: 0 }
   const material = new THREE.ShaderMaterial({
-    uniforms: { uTime: time },
+    uniforms: { uTime: time, uScale: { value: scale } },
     vertexShader: orbVertex,
     fragmentShader: orbFragment,
     transparent: true,

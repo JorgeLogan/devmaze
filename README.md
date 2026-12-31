@@ -95,6 +95,7 @@ Los tests revisan cada nivel: que esté cerrado por los bordes, que los cuatro p
 - `src/heroes.ts` y `src/riddles.ts`: personajes y acertijos.
 - `src/i18n.ts`: textos en español e inglés.
 - `src/Dungeon.tsx` y `src/Creatures.tsx`: la escena 3D, los enemigos y las armas.
+- `src/arms.ts` y `src/models.ts`: la mano y las armas, modeladas en Blender y convertidas a código con `scripts/export-models.py`.
 - `src/textures.ts`: texturas de piedra y madera dibujadas por código.
 - `src/mist.ts`: los shaders del portal de los guardianes, que se deshace en bruma, y del orbe del mago.
 - `src/App.tsx`, `src/Title.tsx`, `src/Scroll.tsx` y `src/Minimap.tsx`: la interfaz.

@@ -369,7 +369,7 @@ export function Dungeon({ game, playing, onInteract }: DungeonProps) {
           to={[attack.x * CELL, 1.05, attack.y * CELL]}
         />
       )}
-      {playing && <HeldWeapon hero={game.hero} attack={attack} />}
+      {playing && <HeldWeapon hero={game.hero} attack={attack} arrows={game.arrows} />}
       {exits.map(({ x, y }) => (
         <Exit key={cellKey(x, y)} x={x} y={y} />
       ))}
