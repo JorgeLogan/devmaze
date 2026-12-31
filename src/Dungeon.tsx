@@ -30,6 +30,7 @@ function PlayerCamera({ x, y, turns }: { x: number; y: number; turns: number }) 
   useEffect(() => {
     const cam = camera as THREE.PerspectiveCamera
     // En vertical hace falta más ángulo para ver algo a los lados.
+    // oxlint-disable-next-line react/immutability -- la cámara de three.js se modifica directamente
     cam.fov = size.width < size.height ? 88 : 68
     cam.updateProjectionMatrix()
   }, [camera, size])
@@ -320,7 +321,7 @@ export function Dungeon({ game, playing, onInteract }: DungeonProps) {
       ))}
       {chests.map(({ x, y }) => {
         // El cofre mira hacia su primer hueco libre.
-        const [dx, dy] = DELTAS.find(([dx, dy]) => !isSolid(cellAt(map, x + dx, y + dy))) ?? DELTAS[2]
+        const [dx, dy] = DELTAS.find(([ox, oy]) => !isSolid(cellAt(map, x + ox, y + oy))) ?? DELTAS[2]
         return (
           <Chest key={cellKey(x, y)} x={x} y={y} open={game.openedChests.has(cellKey(x, y))} angle={Math.atan2(dx, dy)} />
         )

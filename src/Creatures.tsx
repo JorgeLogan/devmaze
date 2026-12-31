@@ -238,12 +238,12 @@ export function Projectile({ hero, from, to }: { hero: HeroId; from: THREE.Vecto
 
   useFrame((_, delta) => {
     const g = ref.current!
-    const { from, to } = path.current
-    progress.current += (Math.min(delta, 0.1) * 14) / Math.max(from.distanceTo(to), 1)
+    const { from: origin, to: target } = path.current
+    progress.current += (Math.min(delta, 0.1) * 14) / Math.max(origin.distanceTo(target), 1)
     g.visible = progress.current < 1
-    g.position.lerpVectors(from, to, Math.min(progress.current, 1))
+    g.position.lerpVectors(origin, target, Math.min(progress.current, 1))
     // El modelo apunta a -z y lookAt orienta +z: se mira hacia el origen.
-    g.lookAt(from)
+    g.lookAt(origin)
   })
 
   return (

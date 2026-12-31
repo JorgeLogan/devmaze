@@ -1,5 +1,9 @@
 # Dev Maze
 
+[![Calidad](https://github.com/JorgeLogan/devmaze/actions/workflows/quality.yml/badge.svg)](https://github.com/JorgeLogan/devmaze/actions/workflows/quality.yml)
+[![CodeQL](https://github.com/JorgeLogan/devmaze/actions/workflows/codeql.yml/badge.svg)](https://github.com/JorgeLogan/devmaze/actions/workflows/codeql.yml)
+[![Deploy](https://github.com/JorgeLogan/devmaze/actions/workflows/deploy.yml/badge.svg)](https://github.com/JorgeLogan/devmaze/actions/workflows/deploy.yml)
+
 Una mazmorra en primera persona para móvil, generada a partir de un array 2D. Hecha con React, three.js y [React Three Fiber](https://github.com/pmndrs/react-three-fiber).
 
 *A mobile first-person dungeon crawler rendered from a plain 2D array.*
@@ -46,7 +50,7 @@ npm run dev
 
 El servidor de desarrollo solo escucha en `localhost`. No lo expongas a la red con `--host`: para probar en el móvil, usa la versión publicada en GitHub Pages.
 
-`npm test` pasa los tests y `npm run build` genera la versión final en `dist/`.
+`npm run lint` revisa el código, `npm run typecheck` los tipos, `npm test` pasa los tests y `npm run build` genera la versión final en `dist/`.
 
 ## Crear tu mazmorra
 
@@ -92,6 +96,13 @@ Los tests revisan cada nivel: que esté cerrado por los bordes, que los cuatro p
 - `src/Dungeon.tsx` y `src/Creatures.tsx`: la escena 3D, los enemigos y las armas.
 - `src/textures.ts`: texturas de piedra y madera dibujadas por código.
 - `src/App.tsx`, `src/Title.tsx`, `src/Scroll.tsx` y `src/Minimap.tsx`: la interfaz.
+
+## Calidad y seguridad
+
+En cada push a `main`, en cada pull request y una vez por semana:
+
+- `quality.yml`: lint con [oxlint](https://oxc.rs), tipos, tests, compilación y `npm audit` de las dependencias.
+- `codeql.yml`: análisis de seguridad con CodeQL, del código y de los propios workflows.
 
 ## Publicarlo
 

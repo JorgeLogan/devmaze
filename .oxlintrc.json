@@ -1,0 +1,20 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react", "jsx-a11y", "import", "unicorn", "oxc", "vitest"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    // React 19 no necesita importar React para usar JSX.
+    "react/react-in-jsx-scope": "off",
+    // Los emojis con role="img" y los avisos con role="status" son accesibles tal cual.
+    "jsx-a11y/prefer-tag-over-role": "off",
+    // toSorted() no existe en móviles algo antiguos.
+    "unicorn/no-array-sort": "off",
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }]
+  },
+  "ignorePatterns": ["dist"]
+}

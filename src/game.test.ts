@@ -188,13 +188,15 @@ function booksComeFirst(level: Level): boolean {
   return solved.size === guardians
 }
 
+/** Resume una partida en un texto, para no explorar dos veces la misma. */
+const stateId = (s: GameState) =>
+  [s.x, s.y, direction(s.turns), s.life, s.arrows, s.keys, s.openedChests.size, s.map.join(), JSON.stringify([s.wounds, s.drops])].join('|')
+
 /** Busca, con las reglas reales, alguna partida en la que el héroe llega a la salida. */
 function canWin(level: Level, hero: HeroId): boolean {
   const moves: Action[] = [forward, { type: 'turn', by: 1 }, { type: 'turn', by: -1 }, act]
-  const id = (s: GameState) =>
-    [s.x, s.y, direction(s.turns), s.life, s.arrows, s.keys, s.openedChests.size, s.map.join(), JSON.stringify([s.wounds, s.drops])].join('|')
   const start = createGame(level, 0, hero)
-  const seen = new Set([id(start)])
+  const seen = new Set([stateId(start)])
   const queue = [start]
   for (const s of queue) {
     for (const action of moves) {
@@ -202,7 +204,7 @@ function canWin(level: Level, hero: HeroId): boolean {
       if (next.riddle) next = reducer(next, { type: 'answer', text: RIDDLES[next.riddle.index].solution.en })
       if (next.book !== null) next = reducer(next, { type: 'close' })
       if (next.won) return true
-      const key = id(next)
+      const key = stateId(next)
       if (next.dead || seen.has(key)) continue
       seen.add(key)
       queue.push(next)
@@ -245,9 +247,8 @@ describe.each(LEVELS)('nivel "$name.es"', (level) => {
     const width = map[0].length
     map.forEach((row, y) => {
       expect(row).toHaveLength(width)
-      row.forEach((cell, x) => {
-        if (x === 0 || y === 0 || x === width - 1 || y === map.length - 1) expect(isSolid(cell)).toBe(true)
-      })
+      const border = row.filter((_, x) => x === 0 || y === 0 || x === width - 1 || y === map.length - 1)
+      expect(border.every(isSolid)).toBe(true)
     })
     expect(map[start.y][start.x]).toBe(FLOOR)
     expect(isBlocked(map[start.y][start.x])).toBe(false)

@@ -1,0 +1,43 @@
+name: Calidad
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Los lunes: aparecen vulnerabilidades nuevas aunque el código no cambie.
+    - cron: '23 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      # Si falla una comprobación, las demás terminan igualmente.
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Lint, run: npm run lint }
+          - { name: Tipos, run: npm run typecheck }
+          - { name: Tests, run: npm test }
+          - { name: Compilación, run: npm run build }
+          - { name: Dependencias, run: npm audit }
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: ${{ matrix.run }}

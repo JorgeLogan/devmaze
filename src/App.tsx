@@ -47,7 +47,7 @@ interface PadButtonProps {
 function PadButton({ label, action, send, children }: PadButtonProps) {
   const timer = useRef(0)
   const stop = () => window.clearInterval(timer.current)
-  useEffect(() => stop, [])
+  useEffect(() => () => window.clearInterval(timer.current), [])
 
   return (
     <button
@@ -285,6 +285,8 @@ export function App() {
               <p>{game.dead ? t.deadText : `${t.steps} ${game.steps}`}</p>
               <button
                 className="primary"
+                // Al terminar, el teclado queda listo en el único botón que hay.
+                // oxlint-disable-next-line jsx-a11y/no-autofocus
                 autoFocus
                 onClick={() => {
                   if (game.dead) load(game.levelIndex, game.hero)
