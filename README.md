@@ -97,6 +97,7 @@ Los tests revisan cada nivel: que esté cerrado por los bordes, que los cuatro p
 - `src/i18n.ts`: textos en español e inglés.
 - `src/Dungeon.tsx` y `src/Creatures.tsx`: la escena 3D, los enemigos y las armas.
 - `src/textures.ts`: texturas de piedra y madera dibujadas por código.
+- `src/mist.ts`: el shader con el que los guardianes se deshacen en bruma.
 - `src/App.tsx`, `src/Title.tsx`, `src/Scroll.tsx` y `src/Minimap.tsx`: la interfaz.
 
 ## Calidad y seguridad

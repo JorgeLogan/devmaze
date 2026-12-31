@@ -1,8 +1,9 @@
 import { useFrame, useThree } from '@react-three/fiber'
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import type { GameState } from './game'
 import type { HeroId } from './heroes'
+import { createGuardianMaterials } from './mist'
 import { woodTexture } from './textures'
 
 const damp = THREE.MathUtils.damp
@@ -14,6 +15,8 @@ slashShape.absarc(0, 0, 0.75, -0.6, 2.2, false)
 slashShape.quadraticCurveTo(0.76, 0.76, 0.75 * Math.cos(-0.6), 0.75 * Math.sin(-0.6))
 
 const ATTACK_SECONDS = 1
+/** Lo que tarda un guardián en deshacerse en bruma. */
+const VANISH_SECONDS = 1.8
 
 /** Giro del brazo armado durante el ataque: levanta, descarga, aguanta la pose y vuelve. */
 function swordArm(t: number) {
@@ -148,52 +151,43 @@ export function Skeleton({ position, alive, wounds, strike }: SkeletonProps) {
 export function Guardian({ position, present, alongX }: { position: [number, number, number]; present: boolean; alongX: boolean }) {
   const root = useRef<THREE.Group>(null)
   const ghost = useRef<THREE.Group>(null)
-  const barrier = useRef<THREE.MeshBasicMaterial>(null)
+  /** 0 = entero, 1 = deshecho del todo. */
+  const gone = useRef(present ? 0 : 1)
+  const [materials] = useState(createGuardianMaterials)
+  useEffect(() => () => materials.dispose(), [materials])
 
   useFrame(({ camera, clock }, delta) => {
     const t = clock.elapsedTime
     const g = root.current!
-    const scale = damp(g.scale.x, present ? 1 : 0, 4, Math.min(delta, 0.1))
-    g.scale.setScalar(scale)
-    g.visible = scale > 0.02
-    ghost.current!.position.y = Math.sin(t * 1.6) * 0.06
+    gone.current = present ? 0 : Math.min(gone.current + Math.min(delta, 0.1) / VANISH_SECONDS, 1)
+    g.visible = gone.current < 1
+    materials.update(t, gone.current)
+    ghost.current!.position.y = Math.sin(t * 1.6) * 0.06 + gone.current * 0.2
     ghost.current!.rotation.y =
       Math.atan2(camera.position.x - g.position.x, camera.position.z - g.position.z) - g.rotation.y
-    barrier.current!.opacity = 0.24 + Math.sin(t * 2.5) * 0.07
   })
 
   return (
     <group ref={root} position={position} rotation-y={alongX ? Math.PI / 2 : 0}>
       <group ref={ghost}>
-        <mesh position={[0, 0.72, 0]}>
+        <mesh position={[0, 0.72, 0]} material={materials.robe}>
           <coneGeometry args={[0.46, 1.3, 14]} />
-          <meshLambertMaterial color="#3b2a63" emissive="#1a1035" />
         </mesh>
-        <mesh position={[0, 1.36, 0]}>
+        <mesh position={[0, 1.36, 0]} material={materials.hood}>
           <sphereGeometry args={[0.25, 16, 12]} />
-          <meshLambertMaterial color="#4a3578" emissive="#20143f" />
         </mesh>
-        <mesh position={[0, 1.34, 0.09]}>
+        <mesh position={[0, 1.34, 0.09]} material={materials.face}>
           <sphereGeometry args={[0.19, 16, 12]} />
-          <meshBasicMaterial color="#07040f" />
         </mesh>
         {[-0.07, 0.07].map((x) => (
-          <mesh key={x} position={[x, 1.37, 0.265]}>
+          <mesh key={x} position={[x, 1.37, 0.265]} material={materials.eyes}>
             <sphereGeometry args={[0.028, 8, 6]} />
-            <meshBasicMaterial color="#d9a6ff" />
           </mesh>
         ))}
       </group>
-      <mesh position={[0, 1, 0]}>
+      <mesh position={[0, 1, 0]} material={materials.barrier}>
         <planeGeometry args={[2, 2]} />
-        <meshBasicMaterial ref={barrier} color="#a45cff" transparent depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
-      {[0.72, 0.88].map((radius) => (
-        <mesh key={radius} position={[0, 1, 0]}>
-          <torusGeometry args={[radius, 0.012, 6, 48]} />
-          <meshBasicMaterial color="#d9a6ff" />
-        </mesh>
-      ))}
     </group>
   )
 }
