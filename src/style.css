@@ -243,9 +243,11 @@ label:has(input:focus-visible) {
   outline-offset: 2px;
 }
 
+/* Tarjetas iguales, sin depender de lo largo que sea el texto en cada idioma. */
 .heroes {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
   gap: 10px;
   width: 100%;
   max-width: 400px;
@@ -274,8 +276,10 @@ label:has(input:focus-visible) {
   width: 84px;
 }
 
+/* Reserva dos líneas para que las tarjetas no salten al cambiar de idioma o personaje. */
 .trait {
-  min-height: 1.3em;
+  min-height: 2.6em;
+  line-height: 1.3;
   margin: 0;
 }
 
@@ -425,7 +429,7 @@ label:has(input:focus-visible) {
 
 @media (min-width: 700px) {
   .heroes {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     max-width: 720px;
   }
 }

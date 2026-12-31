@@ -41,10 +41,12 @@ export function Title({ lang, onLang, onPlay }: TitleProps) {
               <input type="radio" name="hero" checked={hero === id} onChange={() => setHero(id)} />
               <Portrait hero={id} />
               <strong>{t.heroes[id].name}</strong>
-              <span>{t.heroes[id].weapon}</span>
+              <span>
+                {t.heroes[id].weapon}
+                {arrows !== null && ` · ${arrows} ${t.arrows.toLowerCase()}`}
+              </span>
               <span>
                 {t.life} {life} · {t.range} {range}
-                {arrows !== null && ` · ${t.arrows} ${arrows}`}
               </span>
             </label>
           )
