@@ -2,9 +2,8 @@
 
 ### [▶ Jugar ahora · Play now](https://jorgelogan.github.io/devmaze/)
 
-[![Calidad](https://github.com/JorgeLogan/devmaze/actions/workflows/quality.yml/badge.svg)](https://github.com/JorgeLogan/devmaze/actions/workflows/quality.yml)
 [![CodeQL](https://github.com/JorgeLogan/devmaze/actions/workflows/codeql.yml/badge.svg)](https://github.com/JorgeLogan/devmaze/actions/workflows/codeql.yml)
-[![Deploy](https://github.com/JorgeLogan/devmaze/actions/workflows/deploy.yml/badge.svg)](https://github.com/JorgeLogan/devmaze/actions/workflows/deploy.yml)
+[![Calidad y deploy](https://github.com/JorgeLogan/devmaze/actions/workflows/deploy.yml/badge.svg)](https://github.com/JorgeLogan/devmaze/actions/workflows/deploy.yml)
 
 Una mazmorra en primera persona para móvil, generada a partir de un array 2D. Hecha con React, three.js y [React Three Fiber](https://github.com/pmndrs/react-three-fiber).
 
@@ -109,7 +108,7 @@ En cada push a `main`, en cada pull request y una vez por semana:
 
 ## Publicarlo
 
-El workflow de `.github/workflows/deploy.yml` pasa los tests y publica en GitHub Pages con cada push a `main`. Actívalo en *Settings → Pages → Source: GitHub Actions*.
+El workflow de `.github/workflows/deploy.yml` publica en GitHub Pages con cada push a `main`, pero solo si antes pasan todas las comprobaciones de `quality.yml`. Actívalo en *Settings → Pages → Source: GitHub Actions*.
 
 ## Licencia
 

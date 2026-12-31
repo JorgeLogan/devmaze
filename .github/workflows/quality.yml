@@ -1,8 +1,8 @@
 name: Calidad
 
 on:
-  push:
-    branches: [main]
+  # En main la llama deploy.yml antes de publicar.
+  workflow_call:
   pull_request:
   schedule:
     # Los lunes: aparecen vulnerabilidades nuevas aunque el código no cambie.
@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: quality-${{ github.ref }}
+  group: quality-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
